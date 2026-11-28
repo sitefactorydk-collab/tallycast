@@ -586,6 +586,60 @@ pub fn open_recording(app: &AppHandle, id: &str, reveal: bool) -> Result<(), Str
     }
 }
 
+/// Moves everything inside the recordings folder to the Recycle Bin after a native
+/// confirmation. Returns `None` when the user cancels, else how many items were moved.
+pub fn clear_output_dir(app: &AppHandle) -> Result<Option<usize>, String> {
+    use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind};
+
+    let busy = [wins::OVERLAY, wins::COUNTDOWN, wins::RECBAR, wins::EDITOR, wins::SHOT];
+    if busy.iter().any(|w| app.get_webview_window(w).is_some()) {
+        return Err("Finish recording and close the Editor and Annotate windows first, \
+                    then choose Clear folder again."
+            .into());
+    }
+    let dir = settings::output_dir(app, &settings::load(app));
+    let entries: Vec<PathBuf> = match std::fs::read_dir(&dir) {
+        Ok(rd) => rd.filter_map(|e| e.ok().map(|e| e.path())).collect(),
+        Err(_) => Vec::new(),
+    };
+    if entries.is_empty() {
+        return Ok(Some(0));
+    }
+
+    let main = app.get_webview_window(wins::MAIN);
+    let n = entries.len();
+    let what = if n == 1 { "1 item".to_string() } else { format!("{n} items") };
+    let mut dialog = app
+        .dialog()
+        .message(format!(
+            "Move all {what} in\n{}\nto the Recycle Bin?\n\nYou can restore them from the Recycle Bin.",
+            util::path_str(&dir)
+        ))
+        .title("Clear folder")
+        .kind(MessageDialogKind::Warning)
+        .buttons(MessageDialogButtons::OkCancelCustom("Move to Recycle Bin".into(), "Cancel".into()));
+    if let Some(w) = &main {
+        dialog = dialog.parent(w);
+    }
+    if !dialog.blocking_show() {
+        return Ok(None);
+    }
+
+    #[cfg(windows)]
+    let hwnd = main.as_ref().and_then(|w| w.hwnd().ok()).map(|h| h.0 as isize).unwrap_or(0);
+    #[cfg(not(windows))]
+    let hwnd = 0;
+    let result = crate::trash::recycle(&entries, hwnd);
+    // Update the library even after a partial failure, so it matches what is on disk.
+    library::prune_missing(app)?;
+    result?;
+    let left = entries.iter().filter(|p| p.exists()).count();
+    if left > 0 {
+        return Err(format!("{left} of {n} items could not be moved (they may be open in another program)."));
+    }
+    Ok(Some(n))
+}
+
 pub fn open_output_dir(app: &AppHandle) -> Result<(), String> {
     let dir = settings::output_dir(app, &settings::load(app));
     std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;

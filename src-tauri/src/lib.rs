@@ -15,6 +15,7 @@ mod mediaserver;
 mod recorder;
 mod settings;
 mod shot;
+mod trash;
 mod util;
 mod wins;
 
@@ -185,6 +186,11 @@ async fn reveal_recording(app: AppHandle, id: String) -> Result<(), String> {
 #[tauri::command]
 async fn open_output_dir(app: AppHandle) -> Result<(), String> {
     blocking(app, |app| flow::open_output_dir(&app)).await
+}
+
+#[tauri::command]
+async fn clear_output_dir(app: AppHandle) -> Result<Option<usize>, String> {
+    blocking(app, |app| flow::clear_output_dir(&app)).await
 }
 
 // ───────────────────────────── editor ─────────────────────────────
@@ -364,6 +370,7 @@ pub fn run() {
             open_recording,
             reveal_recording,
             open_output_dir,
+            clear_output_dir,
             open_editor,
             editor_load,
             editor_filmstrip,

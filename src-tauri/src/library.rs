@@ -117,6 +117,20 @@ pub fn delete(app: &AppHandle, id: &str) -> Result<(), String> {
     save(app, &items)
 }
 
+/// Drops library entries whose files are gone, with their thumbnails and editor/annotation data.
+pub fn prune_missing(app: &AppHandle) -> Result<(), String> {
+    let (kept, gone): (Vec<Recording>, Vec<Recording>) =
+        load(app).into_iter().partition(|r| Path::new(&r.path).exists());
+    for r in &gone {
+        if let Ok(t) = thumb_path(app, &r.id) {
+            let _ = fs::remove_file(t);
+        }
+        crate::editor::forget(app, &r.id);
+        crate::shot::forget(app, &r.id);
+    }
+    save(app, &kept)
+}
+
 /// Updates an existing entry (same id), e.g. after a screenshot was annotated.
 pub fn update(app: &AppHandle, rec: Recording) -> Result<(), String> {
     let mut items = load(app);

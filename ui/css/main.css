@@ -576,6 +576,21 @@ h2 {
   padding: 14px 16px 10px 20px;
 }
 
+.library-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.btn[hidden] {
+  display: none;
+}
+
+.btn:disabled {
+  opacity: 0.6;
+  pointer-events: none;
+}
+
 .count {
   margin-left: 4px;
   color: var(--mist);

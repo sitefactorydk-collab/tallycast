@@ -319,6 +319,7 @@ function renderPointer() {
   const s = state.settings;
   // The effects follow the pointer with Windows calls; other systems don't have them yet.
   $('#pointer-group').hidden = state.env?.os !== 'windows';
+  $('#clear-folder').hidden = state.env?.os !== 'windows';
   $('#halo-toggle').checked = Boolean(s.cursorHalo);
   $('#click-toggle').checked = Boolean(s.clickEffects);
   // Picking a colour also switches that effect on.
@@ -571,6 +572,23 @@ function renderLibrary(newId = null) {
   });
 }
 
+async function clearFolder() {
+  const btn = $('#clear-folder');
+  btn.disabled = true;
+  try {
+    // Rust asks for confirmation with a native dialog; null means the user cancelled.
+    const moved = await invoke('clear_output_dir');
+    if (moved === null || moved === undefined) return;
+    toast(moved === 0 ? 'The recordings folder is already empty.'
+      : `Moved ${moved === 1 ? '1 item' : `${moved} items`} to the Recycle Bin.`, 'ok');
+  } catch (e) {
+    toast(errorText(e), 'error');
+  } finally {
+    btn.disabled = false;
+    refreshLibrary().catch(() => {});
+  }
+}
+
 async function refreshLibrary() {
   state.recordings = (await invoke('list_recordings')) || [];
   renderLibrary();
@@ -636,6 +654,7 @@ function wireSettings() {
   };
   $('#check-updates').onclick = () => checkForUpdates(true);
   $('#open-folder').onclick = () => invoke('open_output_dir').catch((e) => toast(errorText(e), 'error'));
+  $('#clear-folder').onclick = clearFolder;
 }
 
 // ───────────────────────────── updates ─────────────────────────────

@@ -166,7 +166,10 @@
     <section class="library" aria-label="Recordings">
       <div class="library-head">
         <h2>Recordings <span class="count" id="rec-count"></span></h2>
-        <button class="btn btn-quiet" id="open-folder"><i data-icon="folder"></i>Open folder</button>
+        <div class="library-actions">
+          <button class="btn btn-quiet" id="clear-folder" title="Move everything in the recordings folder to the Recycle Bin"><i data-icon="trash"></i>Clear folder</button>
+          <button class="btn btn-quiet" id="open-folder"><i data-icon="folder"></i>Open folder</button>
+        </div>
       </div>
       <ul class="rec-list" id="rec-list"></ul>
       <div class="empty" id="empty" hidden>
